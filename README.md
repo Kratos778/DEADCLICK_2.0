@@ -1,12 +1,24 @@
 # DEADCLICK 2.0
 
-DEADCLICK 2.0 uses the game supplied by the project owner as its main client:
-**`deadclick_fps.html`**. The older modular client shell is not the source of truth.
+The owner's original game, `deadclick_fps.html`, is the source of truth. The retired modular client is not used.
 
-## Current structure
+## Project files
 
-- `deadclick_fps.html` — main game prototype (Three.js r128).
-- `server/` — lightweight Node.js relay for the prototype's 1v1 PvP protocol.
+- `deadclick_fps.html` — original game, now with FPS/TPS camera selection.
+- `sw.js` — service worker for caching the game shell and Three.js.
+- `manifest.webmanifest` and `icon.svg` — installable web-app metadata.
+- `server/` — Node.js HTTP server and 1v1 PvP relay.
+
+## Online and offline
+
+The first visit must happen while online and through HTTPS or localhost:
+
+1. The browser loads the game and downloads Three.js r128 from cdnjs.
+2. The page stores a same-origin copy in Cache Storage.
+3. The service worker caches the game shell and serves the saved Three.js file on later visits.
+4. After the initial successful online load, the game can open offline from the same browser/profile.
+
+Opening the HTML directly with `file://` does not provide service-worker offline support. Browser storage can also be cleared by the user or the browser, so the cache is persistent under normal use, not guaranteed forever.
 
 ## Run locally
 
@@ -17,19 +29,27 @@ cd server
 npm start
 ```
 
-Then open the game through the server origin (not with `file://`). The current HTML expects these endpoints:
+Open `http://localhost:3000`. The service worker is available on localhost.
 
-- `GET /events?id=<playerId>&m=<mapIndex>` — opens an SSE connection and returns `{t:"hello", slot, map}`.
-- `POST /msg?id=<playerId>` — relays the game's `s`, `hit`, and `dead` messages to the other player.
-- `GET /health` — server health and current room status.
+## PvP protocol
 
-The first player selects the map; the second player receives that same map. The server currently supports one shared 1v1 room in memory. It is a prototype relay, not yet production-hardened matchmaking.
+- `GET /events?id=<playerId>&m=<mapIndex>` — Server-Sent Events connection.
+- `POST /msg?id=<playerId>` — sends player state, hit, and death messages.
+- `GET /health` — server status.
 
-## Important prototype limitations
+The first player in the active session chooses the map; the second player receives that map. The relay is currently one shared in-memory 1v1 room. It is a development prototype, not a production matchmaking service.
 
-- The HTML loads `three.min.js` from the same folder if present, otherwise it falls back to the Three.js r128 CDN. Fully offline operation therefore requires the local library file.
-- PvP requires the game to be served from the same origin as this server. For public online play, deploy the server and configure the client URL/origin accordingly.
-- Reconnection, authoritative hit validation, persistent rooms, authentication, and production abuse protection still need work and testing.
-- Mobile touch HUD placement is currently fixed in the HTML; it is not yet a draggable/configurable HUD.
+For public online PvP, deploy the Node server on a host that supports a persistent Node process and SSE, then serve the game from the same origin. A static-only website host cannot run this server by itself.
+
+## Current gameplay work
+
+- FPS remains available.
+- TPS is selectable in Settings → Perspetiva. It uses a third-person follow camera and a visible player model; this is an initial implementation and still needs gameplay validation.
+- PvP code and server endpoints are connected at protocol level, but two-client live testing is still required.
+- Mobile touch controls and configurable keyboard bindings remain in the original HTML.
+
+## Validation status
+
+JavaScript syntax checks passed for the HTML inline scripts, Node server, and service worker. This does not replace browser testing. Still required: two real browser clients, map agreement, hit/death synchronization, reconnect behavior, FPS/TPS collision and aiming, mobile testing, and a true offline reload after the first online visit.
 
 Do not replace `deadclick_fps.html` with the retired modular shell when extending gameplay.
