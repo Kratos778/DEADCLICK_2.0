@@ -2,6 +2,8 @@
 
 const http = require("node:http");
 const os = require("node:os");
+const fs = require("node:fs");
+const path = require("node:path");
 const { URL } = require("node:url");
 
 const PORT = Number(process.env.PORT || 3000);
@@ -10,7 +12,6 @@ const HEARTBEAT_MS = 20_000;
 const MAX_BODY = 8_192;
 const players = new Map();
 let selectedMap = null;
-let nextSlot = 0;
 
 function reply(res, status, value) {
   res.writeHead(status, {
@@ -56,7 +57,6 @@ function removePlayer(id, expected) {
 
   if (players.size === 0) {
     selectedMap = null;
-    nextSlot = 0;
   }
 }
 
@@ -130,7 +130,8 @@ const server = http.createServer((req, res) => {
         ? requestedMap : 0;
     }
 
-    const slot = nextSlot++;
+    const occupiedSlots = new Set([...players.values()].map(p => p.slot));
+    const slot = occupiedSlots.has(0) ? 1 : 0;
     res.writeHead(200, {
       "content-type": "text/event-stream",
       "cache-control": "no-cache, no-transform",
@@ -148,7 +149,6 @@ const server = http.createServer((req, res) => {
       if (!player.closed && !res.destroyed) res.write(": heartbeat\n\n");
     }, HEARTBEAT_MS);
 
-    req.on("close", () => removePlayer(id, player));
     res.on("close", () => removePlayer(id, player));
     return;
   }
@@ -184,10 +184,27 @@ const server = http.createServer((req, res) => {
     });
   }
 
+  // Serve the owner's original HTML from the same origin as its PvP API.
+  if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/deadclick_fps.html" || url.pathname === "/three.min.js")) {
+    const file = url.pathname === "/three.min.js"
+      ? path.join(__dirname, "..", "three.min.js")
+      : path.join(__dirname, "..", "deadclick_fps.html");
+    if (!fs.existsSync(file)) {
+      return reply(res, 404, { error: url.pathname === "/three.min.js"
+        ? "Local Three.js r128 file is not installed."
+        : "Main game file deadclick_fps.html is missing." });
+    }
+    res.writeHead(200, {
+      "content-type": url.pathname === "/three.min.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8",
+      "cache-control": "no-cache"
+    });
+    return fs.createReadStream(file).pipe(res);
+  }
+
   return reply(res, 404, { error: "Not found." });
 });
 
-server.listen(PORT, "0..0.0", () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log(`DEADCLICK 2.0 PvP server listening on port ${PORT}`);
   if (process.env.NODE_ENV !== "production") {
     for (const entries of Object.values(os.networkInterfaces())) {
