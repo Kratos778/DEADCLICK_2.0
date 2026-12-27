@@ -379,9 +379,9 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(hero.parent!=cam)cam.add(hero);hero.visible=state=='menu'&&tab=='Lobby';hero.position.set(0,0,-2.6);hero.rotation.y=Math.sin(now/1200)*.35;
  const sh=S&&state=='play'&&S.sh>.001?(S.sh*=.85):0;const ghost=!!on(0);gun.traverse(o=>{if(o.material){o.material.transparent=ghost;o.material.opacity=ghost?.25:1}});
  if(state=='play'||state=='pause'){
-  if(cfg.view===1){cam.position.set(playerPos.x+Math.sin(yaw)*4.5,playerPos.y+2.15,playerPos.z+Math.cos(yaw)*4.5);if(avatar){avatar.visible=true;avatar.position.set(playerPos.x,0,playerPos.z);avatar.rotation.y=yaw+Math.PI}}
+  if(cfg.view===1){cam.position.set(playerPos.x+Math.sin(yaw)*4.5,playerPos.y+2.15,playerPos.z+Math.cos(yaw)*4.5);if(avatar){avatar.visible=true;avatar.position.set(playerPos.x,playerPos.y-1.7,playerPos.z);avatar.rotation.y=yaw+Math.PI}}
   else{cam.position.copy(playerPos);if(avatar)avatar.visible=false}
- }else if(avatar)avatar.visible=false;
+ }else{if(avatar)avatar.visible=false;if(state=='menu')cam.position.set(0,1.7,0)}
  cam.rotation.set(state=='menu'?0:pitch,yaw,R(-sh,sh));
  gun.userData.fx.visible=flash.intensity>.6;gun.userData.fx.rotation.z=now;
  gun.visible=state!='menu'&&cfg.view===0&&!(zoom&&WEAPONS[cfg.w].scope);gun.position.set((zoom?0:.24)+(zoom?0:Math.sin(bob)*.012),(zoom?-.17:-.23)+Math.abs(Math.cos(bob))*(zoom?.003:.014),-.45+kick);gun.rotation.x=kick+(reload>0?-.7:0);
