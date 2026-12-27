@@ -1,0 +1,14 @@
+{
+  "name": "deadclick-2-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DEADCLICK 2.0 multiplayer session server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
