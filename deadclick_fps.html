@@ -129,7 +129,7 @@ function build(){const M=MAPS[cfg.m];scene=new THREE.Scene();scene.background=ne
  const gr=new THREE.GridHelper(200,66,M.line,M.line);gr.position.y=.02;scene.add(gr);
  const pg=M.geo(),pm=mat(M.prop,.15);walls=[];for(let i=0;i<46;i++){const a=R(0,6.28),d=R(8,46),x=Math.sin(a)*d,z=Math.cos(a)*d;mesh(pg,pm,scene,x,1.5,z).rotation.y=R(0,3);walls.push({x,z,r:[1,1.9,2,1.6,1,2][cfg.m]})}
  cover();
- playerPos.set(0,1.7,0);cam.position.copy(playerPos);scene.add(cam);arm();avatar=hero.clone(true);scene.add(avatar);avatar.visible=false}
+ playerPos.set(0,1.7,0);cam.position.copy(playerPos);scene.add(cam);arm();avatar=hero.clone(true);scene.add(avatar);const avatarGun=mat(0x273442),avatarMetal=mat(0xa8f04a,.35);mesh(new THREE.BoxGeometry(.12,.11,.38),avatarGun,avatar,.25,.08,.28);const avatarBarrel=mesh(new THREE.CylinderGeometry(.022,.022,.32,8),avatarMetal,avatar,.25,.1,.61);avatarBarrel.rotation.x=Math.PI/2;avatar.visible=false}
 function cover(){const wood=mat([0x35507a,0x9a6a35,0xb08a5a,0x7a8fa3,0x6b4a2c,0x4a3430][cfg.m]),metal=mat(0x3d4652),edge=mat(MAPS[cfg.m].line,.6),box=(x,z,w,h,d,m,y=h/2)=>mesh(new THREE.BoxGeometry(w,h,d),m,scene,x,y,z);
  for(let i=0;i<22;i++){const a=i*2.4+R(0,.5),dist=R(6,28),x=Math.sin(a)*dist,z=Math.cos(a)*dist,t=i%3;
   if(t==0){box(x,z,1.3,1.3,1.3,wood);box(x,z,1.36,.1,1.36,edge,1.3);walls.push({x,z,r:.95,h:1.35})}
