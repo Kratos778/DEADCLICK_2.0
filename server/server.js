@@ -185,18 +185,23 @@ const server = http.createServer((req, res) => {
   }
 
   // Serve the owner's original HTML from the same origin as its PvP API.
-  if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/deadclick_fps.html" || url.pathname === "/three.min.js")) {
-    const file = url.pathname === "/three.min.js"
-      ? path.join(__dirname, "..", "three.min.js")
-      : path.join(__dirname, "..", "deadclick_fps.html");
+  const staticFiles = {
+    "/": ["deadclick_fps.html", "text/html; charset=utf-8"],
+    "/deadclick_fps.html": ["deadclick_fps.html", "text/html; charset=utf-8"],
+    "/three.min.js": ["three.min.js", "text/javascript; charset=utf-8"],
+    "/sw.js": ["sw.js", "text/javascript; charset=utf-8"],
+    "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+    "/icon.svg": ["icon.svg", "image/svg+xml"]
+  };
+  if (req.method === "GET" && staticFiles[url.pathname]) {
+    const [name, contentType] = staticFiles[url.pathname];
+    const file = path.join(__dirname, "..", name);
     if (!fs.existsSync(file)) {
-      return reply(res, 404, { error: url.pathname === "/three.min.js"
-        ? "Local Three.js r128 file is not installed."
-        : "Main game file deadclick_fps.html is missing." });
+      return reply(res, 404, { error: name + " is missing from the project." });
     }
     res.writeHead(200, {
-      "content-type": url.pathname === "/three.min.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8",
-      "cache-control": "no-cache"
+      "content-type": contentType,
+      "cache-control": name === "sw.js" ? "no-cache" : "public, max-age=3600"
     });
     return fs.createReadStream(file).pipe(res);
   }
